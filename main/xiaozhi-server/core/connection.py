@@ -1147,8 +1147,11 @@ class ConnectionHandler:
                         memory_str, self.config.get("voiceprint", {}), speaker_for_system
                     ),
                 )
-        except Exception as e:
-            self.logger.bind(tag=TAG).error(f"LLM 处理出错 {query}: {e}")
+        except Exception:
+            self.logger.bind(tag=TAG).error(
+                "LLM chat failed stage=prepare code=LLM_PREPARE_FAILED turn_id={turn_id}",
+                turn_id=current_sentence_id,
+            )
             return None
 
         # 处理流式响应
@@ -1223,8 +1226,11 @@ class ConnectionHandler:
                                 content_detail=content,
                             )
                         )
-        except Exception as e:
-            self.logger.bind(tag=TAG).error(f"LLM stream processing error: {e}")
+        except Exception:
+            self.logger.bind(tag=TAG).error(
+                "LLM chat failed stage=stream code=LLM_STREAM_FAILED turn_id={turn_id}",
+                turn_id=current_sentence_id,
+            )
             self.tts.tts_text_queue.put(
                 TTSMessageDTO(
                     sentence_id=current_sentence_id,
