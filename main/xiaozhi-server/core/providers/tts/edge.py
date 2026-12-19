@@ -18,6 +18,13 @@ class TTSProvider(TTSProviderBase):
             self.voice = config.get("private_voice")
         else:
             self.voice = config.get("voice")
+        if (self.voice or "").startswith("pt-BR-"):
+            # Keep short vocatives with the sentence that follows and recognize
+            # Latin sentence endings without changing the other voices.
+            self.first_sentence_punctuations = tuple(
+                mark for mark in self.first_sentence_punctuations if mark != ","
+            ) + (".",)
+            self.punctuations += (".",)
         self.audio_file_type = config.get("format", "mp3")
 
         volume = config.get("volume", "50")
