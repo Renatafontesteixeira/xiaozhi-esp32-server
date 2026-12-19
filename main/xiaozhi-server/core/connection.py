@@ -1259,7 +1259,13 @@ class ConnectionHandler:
                 future = asyncio.run_coroutine_threadsafe(
                     self.memory.query_memory(query), self.loop
                 )
-                memory_str = future.result()
+                try:
+                    memory_str = future.result(timeout=1)
+                except Exception as exc:
+                    future.cancel()
+                    self.logger.bind(tag=TAG).warning(
+                        f"Memory lookup unavailable ({type(exc).__name__}); continuing without it"
+                    )
 
             # 仅在该说话人首次出现时把身份注入 system，之后靠对话历史首轮保留，
             # 避免每轮在 system 重复出现名字诱导模型反复称呼

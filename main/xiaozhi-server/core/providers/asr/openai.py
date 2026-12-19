@@ -1,3 +1,4 @@
+import asyncio
 import time
 import os
 from config.logger import setup_logging
@@ -16,6 +17,7 @@ class ASRProvider(ASRProviderBase):
         self.api_key = config.get("api_key")
         self.api_url = config.get("base_url")
         self.model = config.get("model_name")        
+        self.language = config.get("language")
         self.output_dir = config.get("output_dir")
         self.delete_audio_file = delete_audio_file
 
@@ -42,17 +44,22 @@ class ASRProvider(ASRProviderBase):
             }
 
 
+            if self.language:
+                data["language"] = self.language
+
             with open(file_path, "rb") as audio_file:  # 使用with语句确保文件关闭
                 files = {
                     "file": audio_file
                 }
 
                 start_time = time.time()
-                response = requests.post(
+                response = await asyncio.to_thread(
+                    requests.post,
                     self.api_url,
                     files=files,
                     data=data,
-                    headers=headers
+                    headers=headers,
+                    timeout=(5, 20)
                 )
                 logger.bind(tag=TAG).debug(
                     f"语音识别耗时: {time.time() - start_time:.3f}s | 结果: {response.text}"
