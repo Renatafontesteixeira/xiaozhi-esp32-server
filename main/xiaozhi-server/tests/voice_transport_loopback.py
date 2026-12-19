@@ -20,15 +20,15 @@ lib = c.CDLL('libopus.so.0')
 lib.opus_encoder_create.restype = c.c_void_p
 lib.opus_decoder_create.restype = c.c_void_p
 error = c.c_int()
-enc = c.c_void_p(lib.opus_encoder_create(16000,1,2049,c.byref(error)))
+enc = c.c_void_p(lib.opus_encoder_create(24000,1,2049,c.byref(error)))
 assert error.value == 0
-dec = c.c_void_p(lib.opus_decoder_create(16000,1,c.byref(error)))
+dec = c.c_void_p(lib.opus_decoder_create(24000,1,c.byref(error)))
 assert error.value == 0
-pcm = (c.c_int16*960)(*(i%160*100-8000 for i in range(960)))
+pcm = (c.c_int16*1440)(*(i%160*100-8000 for i in range(1440)))
 out = (c.c_ubyte*4000)()
 packets = []
 for i in range(32):
-    n=lib.opus_encode(enc,pcm,960,out,len(out))
+    n=lib.opus_encode(enc,pcm,1440,out,len(out))
     assert n > 0
     packets.append(bytes(out[:n]))
 async def server(ws):
@@ -47,7 +47,7 @@ async def main():
                 packet=await client.recv()
                 times.append(time.perf_counter())
                 assert packet == expected
-                assert lib.opus_decode(dec,packet,len(packet),pcm,960,0)==960
+                assert lib.opus_decode(dec,packet,len(packet),pcm,1440,0)==1440
             assert json.loads(await client.recv())['state']=='stop'
-            print(f'32 frames íntegros, 16 kHz/60 ms; início até primeiro={(times[0]-start)*1000:.1f} ms, primeiro até último={(times[-1]-times[0])*1000:.1f} ms, último até stop={(time.perf_counter()-times[-1])*1000:.1f} ms')
+            print(f'32 frames íntegros, 24 kHz/60 ms; início até primeiro={(times[0]-start)*1000:.1f} ms, primeiro até último={(times[-1]-times[0])*1000:.1f} ms, último até stop={(time.perf_counter()-times[-1])*1000:.1f} ms')
 asyncio.run(asyncio.wait_for(main(),8))
