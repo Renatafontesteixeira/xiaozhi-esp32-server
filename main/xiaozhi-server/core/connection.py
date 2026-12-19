@@ -1287,22 +1287,27 @@ class ConnectionHandler:
                 self.system_introduced_speakers.add(cs)
                 speaker_for_system = cs
 
+            messages = self.dialogue.get_llm_dialogue_with_memory(
+                memory_str, self.config.get("voiceprint", {}), speaker_for_system
+            )
+            if getattr(self.asr, "language", None) == "pt" and (
+                getattr(self.tts, "voice", None) or ""
+            ).startswith("pt-BR-"):
+                instruction = (
+                    "Responda sempre em português brasileiro, inclusive após chamadas "
+                    "de ferramentas. Se a fala for ambígua, peça para repeti-la em português."
+                )
+                if messages and messages[0]["role"] == "system":
+                    messages[0]["content"] += "\n\n" + instruction
+                else:
+                    messages.insert(0, {"role": "system", "content": instruction})
+
             if self.intent_type == "function_call" and functions is not None:
-                # 使用支持functions的streaming接口
                 llm_responses = self.llm.response_with_functions(
-                    self.session_id,
-                    self.dialogue.get_llm_dialogue_with_memory(
-                        memory_str, self.config.get("voiceprint", {}), speaker_for_system
-                    ),
-                    functions=functions,
+                    self.session_id, messages, functions=functions
                 )
             else:
-                llm_responses = self.llm.response(
-                    self.session_id,
-                    self.dialogue.get_llm_dialogue_with_memory(
-                        memory_str, self.config.get("voiceprint", {}), speaker_for_system
-                    ),
-                )
+                llm_responses = self.llm.response(self.session_id, messages)
         except Exception as e:
             self.logger.bind(tag=TAG).error(f"LLM 处理出错 {query}: {e}")
             return None
